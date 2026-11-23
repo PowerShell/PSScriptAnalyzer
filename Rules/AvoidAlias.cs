@@ -567,6 +567,7 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
             CommandAst commandCallback = GetCallerScopedCallbackCommand(command, functionAnalysis);
             if (functionCallback == null
                 || commandCallback == null
+                || GetPipelineCallbackExecutionPhase(command, commandCallback) == 3
                 || !IsForEachObjectCommand(GetCallbackCommandName(functionCallback)))
             {
                 return false;
@@ -679,11 +680,36 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
                     ?? (current as StatementBlockAst)?.Statements;
                 if (statements != null)
                 {
-                    return statements.Contains(pipeline);
+                    return statements.Contains(pipeline)
+                        && !IsPipelineOutputSuppressed(pipeline);
                 }
             }
 
             return false;
+        }
+
+        private bool IsPipelineOutputSuppressed(PipelineAst pipeline)
+        {
+            CommandBaseAst lastElement = pipeline.PipelineElements.LastOrDefault();
+            if (lastElement is CommandAst commandAst
+                && IsParameter(GetCallbackCommandName(commandAst), "Out-Null"))
+            {
+                return true;
+            }
+
+            if (lastElement.Redirections.OfType<FileRedirectionAst>().Any(redirection =>
+                (redirection.FromStream == RedirectionStream.Output
+                    || redirection.FromStream == RedirectionStream.All)
+                && redirection.Location is VariableExpressionAst variable
+                && IsParameter(variable.VariablePath.UserPath, "null")))
+            {
+                return true;
+            }
+
+            return lastElement is CommandExpressionAst commandExpression
+                && commandExpression.Expression is ConvertExpressionAst convertExpression
+                && (IsParameter(convertExpression.Type.TypeName.FullName, "void")
+                    || IsParameter(convertExpression.Type.TypeName.FullName, "System.Void"));
         }
 
         private bool IsFunctionDeclaredBeforeCommandInPipelineCallbacks(

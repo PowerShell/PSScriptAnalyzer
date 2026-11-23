@@ -342,6 +342,15 @@ gci -Path C:\
             Invoke-Formatter -ScriptDefinition $Target -Settings $settings | Should -Be $Target
         }
 
+        It "resolves upstream declarations in downstream end callbacks" {
+            $target = '1 | ForEach-Object -Process { $_; function Verb {} } | ForEach-Object -Process {} -End { Verb }'
+            $violations = @(Invoke-ScriptAnalyzer -ScriptDefinition $target -IncludeRule $violationName)
+
+            $violations.Count | Should -Be 0
+            $settings = @{ Rules = @{ PSAvoidUsingCmdletAliases = @{ Enable = $true } } }
+            Invoke-Formatter -ScriptDefinition $target -Settings $settings | Should -Be $target
+        }
+
         It "resolves declarations in downstream begin callbacks before upstream process callbacks" {
             $target = '1 | ForEach-Object -Process { Verb } | ForEach-Object -Begin { function Verb {} }'
             $violations = @(Invoke-ScriptAnalyzer -ScriptDefinition $target -IncludeRule $violationName)
@@ -389,6 +398,20 @@ gci -Path C:\
             $violations.Count | Should -Be 1
             $violations[0].Extent.Text | Should -Be 'Verb'
             $violations[0].SuggestedCorrections[0].Text | Should -Be 'Get-Verb'
+        }
+
+        It "ignores callback statements that suppress success output" -TestCases @(
+            @{ Target = "1 | ForEach-Object { 'setup' > `$null; function Verb {}; `$_ } | ForEach-Object { Verb }" }
+            @{ Target = "1 | ForEach-Object { [void]'setup'; function Verb {}; `$_ } | ForEach-Object { Verb }" }
+            @{ Target = "1 | ForEach-Object { 'setup' | Out-Null; function Verb {}; `$_ } | ForEach-Object { Verb }" }
+        ) {
+            param($Target)
+
+            $violations = @(Invoke-ScriptAnalyzer -ScriptDefinition $Target -IncludeRule $violationName)
+
+            $violations.Count | Should -Be 0
+            $settings = @{ Rules = @{ PSAvoidUsingCmdletAliases = @{ Enable = $true } } }
+            Invoke-Formatter -ScriptDefinition $Target -Settings $settings | Should -Be $Target
         }
 
         It "does not resolve downstream callbacks that execute before an upstream declaration" {
