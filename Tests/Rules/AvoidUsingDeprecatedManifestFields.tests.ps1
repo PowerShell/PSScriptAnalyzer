@@ -33,5 +33,16 @@ Describe "AvoidUsingDeprecatedManifestFields" {
                 -OutVariable ruleViolation
             $ruleViolation.Count | Should -Be 0
         }
+
+        It "does not flag a PowerShell data file with a non-string key" {
+            Invoke-ScriptAnalyzer `
+                -Path "$PSScriptRoot/TestManifest/PowerShellDataFileNonStringKey.psd1" `
+                -IncludeRule "PSAvoidUsingDeprecatedManifestFields" `
+                -ErrorVariable ruleErrors `
+                -ErrorAction SilentlyContinue `
+                -OutVariable ruleViolation
+            $ruleErrors | Should -BeNullOrEmpty
+            $ruleViolation.Count | Should -Be 0
+        }
     }
 }

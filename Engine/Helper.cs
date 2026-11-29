@@ -1752,6 +1752,10 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer
                 return false;
             }
             var map = GetMapFromHashtableAst(hast);
+            if (map == null)
+            {
+                return false;
+            }
             var deprecatedKeys = GetDeprecatedModuleManifestKeys();
             IEnumerable<string> allKeys;
             if (powershellVersion != null)
