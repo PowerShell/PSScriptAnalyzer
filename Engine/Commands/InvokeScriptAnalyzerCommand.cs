@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
@@ -29,6 +30,8 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
     {
         private const string ParameterSet_Path_SuppressedOnly = nameof(Path) + "_" + nameof(SuppressedOnly);
         private const string ParameterSet_Path_IncludeSuppressed = nameof(Path) + "_" + nameof(IncludeSuppressed);
+        private const string ParameterSet_LiteralPath_SuppressedOnly = nameof(LiteralPath) + "_" + nameof(SuppressedOnly);
+        private const string ParameterSet_LiteralPath_IncludeSuppressed = nameof(LiteralPath) + "_" + nameof(IncludeSuppressed);
         private const string ParameterSet_ScriptDefinition_SuppressedOnly = nameof(ScriptDefinition) + "_" + nameof(SuppressedOnly);
         private const string ParameterSet_ScriptDefinition_IncludeSuppressed = nameof(ScriptDefinition) + "_" + nameof(IncludeSuppressed);
 
@@ -61,6 +64,14 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
             set { path = value; }
         }
         private string path;
+
+        /// <summary>
+        /// The exact path to the file or directory to analyze.
+        /// </summary>
+        [Parameter(ParameterSetName = ParameterSet_LiteralPath_IncludeSuppressed, Mandatory = true)]
+        [Parameter(ParameterSetName = ParameterSet_LiteralPath_SuppressedOnly, Mandatory = true)]
+        [ValidateNotNullOrEmpty]
+        public string LiteralPath { get; set; }
 
         /// <summary>
         /// ScriptDefinition: a script definition in the form of a string to run rules on.
@@ -178,6 +189,7 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
         /// ShowSuppressed: Show the suppressed message
         /// </summary>
         [Parameter(ParameterSetName = ParameterSet_Path_SuppressedOnly)]
+        [Parameter(ParameterSetName = ParameterSet_LiteralPath_SuppressedOnly)]
         [Parameter(ParameterSetName = ParameterSet_ScriptDefinition_SuppressedOnly)]
         public SwitchParameter SuppressedOnly { get; set; }
 
@@ -185,6 +197,7 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
         /// Include suppressed diagnostics in the output.
         /// </summary>
         [Parameter(ParameterSetName = ParameterSet_Path_IncludeSuppressed, Mandatory = true)]
+        [Parameter(ParameterSetName = ParameterSet_LiteralPath_IncludeSuppressed, Mandatory = true)]
         [Parameter(ParameterSetName = ParameterSet_ScriptDefinition_IncludeSuppressed, Mandatory = true)]
         public SwitchParameter IncludeSuppressed { get; set; }
 
@@ -193,6 +206,8 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
         /// </summary>
         [Parameter(Mandatory = false, ParameterSetName = ParameterSet_Path_IncludeSuppressed)]
         [Parameter(Mandatory = false, ParameterSetName = ParameterSet_Path_SuppressedOnly)]
+        [Parameter(ParameterSetName = ParameterSet_LiteralPath_IncludeSuppressed)]
+        [Parameter(ParameterSetName = ParameterSet_LiteralPath_SuppressedOnly)]
         public SwitchParameter Fix
         {
             get { return fix; }
@@ -300,7 +315,7 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
                 this.SessionState,
                 recurseCustomRulePath);
 
-            if (IsFileParameterSet() && Path != null)
+            if (IsFileParameterSet())
             {
                 // just used to obtain the directory to use to find settings below
                 ProcessPath();
@@ -504,6 +519,18 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
 
         private void ProcessPath()
         {
+            if (LiteralPath is not null)
+            {
+                var item = InvokeProvider.Item.Get(new[] { LiteralPath }, force: true, literalPath: true).FirstOrDefault();
+                if (item?.BaseObject is not FileSystemInfo fileSystemItem)
+                {
+                    throw new ItemNotFoundException(string.Format(CultureInfo.CurrentCulture, Strings.InvalidPath, LiteralPath));
+                }
+
+                processedPaths = new List<string> { fileSystemItem.FullName };
+                return;
+            }
+
             Collection<PathInfo> paths = this.SessionState.Path.GetResolvedPSPathFromPSPath(path);
             processedPaths = new List<string>();
             foreach (PathInfo p in paths)
@@ -512,7 +539,7 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.Commands
             }
         }
 
-        private bool IsFileParameterSet() => Path is not null;
+        private bool IsFileParameterSet() => Path is not null || LiteralPath is not null;
 
         private bool OverrideSwitchParam(bool paramValue, string paramName)
         {

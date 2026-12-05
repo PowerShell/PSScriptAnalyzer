@@ -32,6 +32,25 @@ Invoke-ScriptAnalyzer [-Path] <string> -IncludeSuppressed [-CustomRulePath <stri
  [<CommonParameters>]
 ```
 
+### LiteralPath_SuppressedOnly
+
+```
+Invoke-ScriptAnalyzer -LiteralPath <string> [-CustomRulePath <string[]>] [-RecurseCustomRulePath]
+ [-IncludeDefaultRules] [-ExcludeRule <string[]>] [-IncludeRule <string[]>] [-Severity <string[]>]
+ [-Recurse] [-SuppressedOnly] [-Fix] [-EnableExit] [-Settings <Object>] [-SaveDscDependency]
+ [-ReportSummary] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath_IncludeSuppressed
+
+```
+Invoke-ScriptAnalyzer -LiteralPath <string> -IncludeSuppressed [-CustomRulePath <string[]>]
+ [-RecurseCustomRulePath] [-IncludeDefaultRules] [-ExcludeRule <string[]>]
+ [-IncludeRule <string[]>] [-Severity <string[]>] [-Recurse] [-Fix] [-EnableExit]
+ [-Settings <Object>] [-SaveDscDependency] [-ReportSummary] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
+```
+
 ### ScriptDefinition_IncludeSuppressed
 
 ```
@@ -310,7 +329,7 @@ encoding but there are still some cases where the encoding can change.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path_SuppressedOnly, Path_IncludeSuppressed
+Parameter Sets: Path_SuppressedOnly, Path_IncludeSuppressed, LiteralPath_SuppressedOnly, LiteralPath_IncludeSuppressed
 Aliases:
 
 Required: False
@@ -372,12 +391,29 @@ Include suppressed diagnostics in output.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path_IncludeSuppressed, ScriptDefinition_IncludeSuppressed
+Parameter Sets: Path_IncludeSuppressed, LiteralPath_IncludeSuppressed, ScriptDefinition_IncludeSuppressed
 Aliases:
 
 Required: True
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LiteralPath
+
+Specifies the exact path to a script, module, or directory to analyze. Use this parameter to analyze
+or fix a file whose name contains wildcard characters, such as `demo[1].ps1`.
+
+```yaml
+Type: String
+Parameter Sets: LiteralPath_SuppressedOnly, LiteralPath_IncludeSuppressed
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -406,10 +442,10 @@ Accept wildcard characters: True
 
 ### -Recurse
 
-Runs Script Analyzer on the files in the **Path** directory and all subdirectories recursively.
+Runs Script Analyzer on files in the directory specified by **Path** or **LiteralPath**, including
+its subdirectories.
 
-Recurse applies only to the Path parameter value. To search the **CustomRulePath** recursively, use
-the **RecurseCustomRulePath** parameter.
+To search **CustomRulePath** recursively, use **RecurseCustomRulePath**.
 
 ```yaml
 Type: SwitchParameter
@@ -578,7 +614,7 @@ To suppress a rule, use the **SuppressMessageAttribute**. For help, see the exam
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path_SuppressedOnly, ScriptDefinition_SuppressedOnly
+Parameter Sets: Path_SuppressedOnly, LiteralPath_SuppressedOnly, ScriptDefinition_SuppressedOnly
 Aliases:
 
 Required: False
