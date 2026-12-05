@@ -85,7 +85,7 @@ Describe "Test available parameters" {
         }
     }
 
-    It "Has 4 parameter sets" {
+    It "Has the expected parameter sets" {
         $parameterSets = @(
             'Path_IncludeSuppressed'
             'Path_SuppressedOnly'
@@ -93,7 +93,11 @@ Describe "Test available parameters" {
             'ScriptDefinition_SuppressedOnly'
         )
 
-        $sa.ParameterSets | Select-Object -ExpandProperty Name | Sort-Object | Should -Be $parameterSets
+        if ($sa.CommandType -eq 'Cmdlet') {
+            $parameterSets += 'LiteralPath_IncludeSuppressed', 'LiteralPath_SuppressedOnly'
+        }
+
+        $sa.ParameterSets | Select-Object -ExpandProperty Name | Sort-Object | Should -Be ($parameterSets | Sort-Object)
     }
 }
 
