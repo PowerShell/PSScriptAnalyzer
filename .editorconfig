@@ -23,6 +23,10 @@ indent_size = 2
 [*.{json,md,yaml,yml}]
 indent_size = 2
 
+# Markdown uses two trailing spaces for an explicit hard line break.
+[*.md]
+trim_trailing_whitespace = false
+
 [*.sh]
 indent_size = 4
 
