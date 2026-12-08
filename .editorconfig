@@ -27,6 +27,23 @@ indent_size = 2
 [*.md]
 trim_trailing_whitespace = false
 
+# This fixture uses trailing spaces to exercise the rule. Disable trimming and
+# the repository defaults for encoding and line endings.
+[Tests/Rules/MisleadingBacktick.ps1]
+charset = unset
+end_of_line = unset
+insert_final_newline = false
+trim_trailing_whitespace = false
+
+# These fixtures exercise Unicode encodings, BOM variants, and malformed bytes.
+# Disable the repository defaults for encoding and line endings, final newline
+# insertion, and trailing whitespace trimming.
+[Tests/Rules/{about_utf16.help.txt,utf16.txt,TestFiles/BOMAbsent_UTF16EncodedScript.ps1,TestFiles/BOMPresent_UTF16EncodedScript.ps1,TestFiles/BOMAbsent_UnknownEncodedScript.ps1}]
+charset = unset
+end_of_line = unset
+insert_final_newline = false
+trim_trailing_whitespace = false
+
 [*.sh]
 indent_size = 4
 
