@@ -1,0 +1,78 @@
+# EditorConfig is awesome: https://EditorConfig.org
+# Keep the repository defaults aligned with the PowerShell projects referenced by issue #2213.
+
+# Top-most EditorConfig file
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# C# and PowerShell source files use four-space indentation in this repository.
+[*.{cs,ps1,psd1,psm1}]
+indent_size = 4
+
+# Project, XML and configuration files use two-space indentation.
+[*.{config,csproj,nuspec,props,ps1xml,resx,ruleset,stylecop,targets,xml,xsd,xsl}]
+indent_size = 2
+
+# Structured data and documentation use two-space indentation where indentation applies.
+[*.{json,md,yaml,yml}]
+indent_size = 2
+
+# Markdown uses two trailing spaces for an explicit hard line break.
+[*.md]
+trim_trailing_whitespace = false
+
+# This fixture uses trailing spaces to exercise the rule. Disable trimming and
+# the repository defaults for encoding and line endings.
+[Tests/Rules/MisleadingBacktick.ps1]
+charset = unset
+end_of_line = unset
+insert_final_newline = false
+trim_trailing_whitespace = false
+
+# These fixtures exercise Unicode encodings, BOM variants, and malformed bytes.
+# Disable the repository defaults for encoding and line endings, final newline
+# insertion, and trailing whitespace trimming.
+[Tests/Rules/{about_utf16.help.txt,utf16.txt,TestFiles/BOMAbsent_UTF16EncodedScript.ps1,TestFiles/BOMPresent_UTF16EncodedScript.ps1,TestFiles/BOMAbsent_UnknownEncodedScript.ps1}]
+charset = unset
+end_of_line = unset
+insert_final_newline = false
+trim_trailing_whitespace = false
+
+[*.sh]
+indent_size = 4
+
+[*.tsv]
+indent_style = tab
+
+# C# style conventions used by the existing source files.
+[*.cs]
+dotnet_sort_system_directives_first = true
+csharp_prefer_braces = true:silent
+csharp_using_directive_placement = outside_namespace:suggestion
+csharp_preserve_single_line_blocks = true
+csharp_preserve_single_line_statements = false
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+csharp_indent_case_contents = true
+csharp_indent_case_contents_when_block = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_space_after_cast = false
+csharp_space_after_comma = true
+csharp_space_after_dot = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_around_binary_operators = before_and_after
+csharp_space_before_comma = false
+csharp_space_before_dot = false
+csharp_space_between_parentheses = false
+csharp_space_between_square_brackets = false
