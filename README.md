@@ -228,3 +228,8 @@ Please see our [Code of Conduct](CODE_OF_CONDUCT.md) before participating in thi
 For any security issues, please see our [Security Policy](SECURITY.md).
 
 [Back to ToC](#table-of-contents)
+
+## See also
+
+After PSScriptAnalyzer clean-up, ship builds through [PowerShell Pro Obfuscator](https://www.pelock.com/products/powershell-pro-obfuscator) ([Gallery module](https://www.powershellgallery.com/packages/PowerShellProObfuscator)).
+
