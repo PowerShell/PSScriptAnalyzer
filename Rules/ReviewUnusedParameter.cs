@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Management.Automation;
 using System.Management.Automation.Language;
 using Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic;
 using Microsoft.Windows.PowerShell.ScriptAnalyzer.Extensions;
@@ -133,10 +134,22 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
                     }
 
                     // there should be at least two usages of the variable since the parameter declaration counts as one
-                    variableCount.TryGetValue(parameterAst.Name.VariablePath.UserPath, out int variableUsageCount);
+                    var parameterPath = parameterAst.Name.VariablePath;
+                    variableCount.TryGetValue(parameterPath.UserPath, out int variableUsageCount);
                     if (variableUsageCount >= 2)
                     {
                         continue;
+                    }
+
+                    // Private variables can also be accessed by their bare name or with the local scope qualifier.
+                    if (parameterPath.IsPrivate)
+                    {
+                        string name = parameterPath.UserPath.Substring("private:".Length);
+                        if (variableCount.ContainsKey("local:" + name)
+                            || (variableCount.ContainsKey(name) && new VariablePath(name).IsUnqualified))
+                        {
+                            continue;
+                        }
                     }
 
                     yield return new DiagnosticRecord(

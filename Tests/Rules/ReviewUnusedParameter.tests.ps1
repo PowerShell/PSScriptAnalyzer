@@ -50,6 +50,18 @@ Describe "ReviewUnusedParameter" {
             $Violations.Count | Should -Be 1
         }
 
+        It 'reports <Parameter> as unused with body <Body>' -TestCases @(
+            @{ Parameter = '$private:Param1'; Body = '' }
+            @{ Parameter = '$private:Param1'; Body = '$global:Param1' }
+            @{ Parameter = '$private:Param1'; Body = 'function Child { $Param1 }' }
+            @{ Parameter = '${private:env:Param1}'; Body = '$env:Param1' }
+        ) {
+            $ScriptDefinition = "param ($Parameter); $Body"
+            $Violations = Invoke-ScriptAnalyzer -ScriptDefinition $ScriptDefinition -IncludeRule $RuleName
+            $Violations.Count | Should -Be 1
+            $Violations.Extent.Text | Should -BeExactly $Parameter
+        }
+
         It "doesn't traverse scriptblock scope" {
             $ScriptDefinition = '{ param ($Param1) }; { $Param1 }'
             $Violations = Invoke-ScriptAnalyzer -ScriptDefinition $ScriptDefinition -IncludeRule $RuleName
@@ -73,6 +85,16 @@ Describe "ReviewUnusedParameter" {
     Context "When there are no violations" {
         It "has no violations - function that uses all parameters" {
             $ScriptDefinition = 'function GoodFunc1 { param ($Param1, $Param2) $Param1; $Param2}'
+            $Violations = Invoke-ScriptAnalyzer -ScriptDefinition $ScriptDefinition -IncludeRule $RuleName
+            $Violations.Count | Should -Be 0
+        }
+
+        It 'does not flag a private parameter read as <Reference> in its declaring scope' -TestCases @(
+            @{ Reference = '$param1' }
+            @{ Reference = '$local:Param1' }
+            @{ Reference = '$private:Param1' }
+        ) {
+            $ScriptDefinition = "param ([string] `$Private:Param1); $Reference"
             $Violations = Invoke-ScriptAnalyzer -ScriptDefinition $ScriptDefinition -IncludeRule $RuleName
             $Violations.Count | Should -Be 0
         }
