@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Management.Automation;
 using System.Management.Automation.Language;
 using Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic;
 using Microsoft.Windows.PowerShell.ScriptAnalyzer.Extensions;
@@ -113,6 +114,7 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
 
                 // list all variables
                 IDictionary<string, int> variableCount = GetVariableCount(scriptBlockAst);
+                IDictionary<string, int> privateVariableCount = null;
 
                 foreach (ParameterAst parameterAst in parameterAsts)
                 {
@@ -133,10 +135,29 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
                     }
 
                     // there should be at least two usages of the variable since the parameter declaration counts as one
-                    variableCount.TryGetValue(parameterAst.Name.VariablePath.UserPath, out int variableUsageCount);
+                    var parameterPath = parameterAst.Name.VariablePath;
+                    // Private parameters are only visible in their declaring scope.
+                    if (parameterPath.IsPrivate && privateVariableCount == null)
+                    {
+                        privateVariableCount = GetVariableCount(scriptBlockAst, sameScopeOnly: true);
+                    }
+
+                    var parameterVariableCount = parameterPath.IsPrivate ? privateVariableCount : variableCount;
+                    parameterVariableCount.TryGetValue(parameterPath.UserPath, out int variableUsageCount);
                     if (variableUsageCount >= 2)
                     {
                         continue;
+                    }
+
+                    // Private variables can also be accessed by their bare name or with the local scope qualifier.
+                    if (parameterPath.IsPrivate)
+                    {
+                        string name = parameterPath.UserPath.Substring("private:".Length);
+                        if (parameterVariableCount.ContainsKey("local:" + name)
+                            || (parameterVariableCount.ContainsKey(name) && new VariablePath(name).IsUnqualified))
+                        {
+                            continue;
+                        }
                     }
 
                     yield return new DiagnosticRecord(
@@ -244,13 +265,30 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
             return string.Format(CultureInfo.CurrentCulture, Strings.SourceName);
         }
 
+        // Only traverse known same-scope commands for private parameters. A configured
+        // command may invoke its scriptblock in a child scope, and ForEach-Object
+        // -Parallel executes in a separate runspace (including abbreviated -Parallel).
+        private static bool IsSameScopeCommand(CommandAst commandAst)
+        {
+            string commandName = commandAst.GetCommandName();
+            if (string.Equals(commandName, "Where-Object", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return string.Equals(commandName, "ForEach-Object", StringComparison.OrdinalIgnoreCase)
+                && !commandAst.CommandElements.OfType<CommandParameterAst>().Any(
+                    parameter => "Parallel".StartsWith(parameter.ParameterName, StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <summary>
         /// Returns a dictionary including all variables in the scriptblock and their count
         /// </summary>
         /// <param name="ast">The scriptblock ast to scan</param>
         /// <param name="data">Previously generated data. New findings are added to any existing dictionary if present</param>
+        /// <param name="sameScopeOnly">Only traverse scriptblocks of known same-scope commands</param>
         /// <returns>a dictionary including all variables in the scriptblock and their count</returns>
-        IDictionary<string, int> GetVariableCount(Ast ast, Dictionary<string, int> data = null)
+        IDictionary<string, int> GetVariableCount(Ast ast, Dictionary<string, int> data = null, bool sameScopeOnly = false)
         {
             Dictionary<string, int> content = data;
             if (null == data)
@@ -270,10 +308,11 @@ namespace Microsoft.Windows.PowerShell.ScriptAnalyzer.BuiltinRules
 
             IEnumerable<Ast> foundScriptBlocks = ast.FindAll(oneAst => oneAst is ScriptBlockExpressionAst, false)
                 .Where(oneAst => oneAst?.Parent is CommandAst && ((CommandAst)oneAst.Parent).CommandElements[0] is StringConstantExpressionAst && TraverseCommands.Contains(((StringConstantExpressionAst)((CommandAst)oneAst.Parent).CommandElements[0]).Value, StringComparer.OrdinalIgnoreCase))
+                .Where(oneAst => !sameScopeOnly || IsSameScopeCommand((CommandAst)oneAst.Parent))
                 .Select(oneAst => ((ScriptBlockExpressionAst)oneAst).ScriptBlock);
             foreach (Ast astItem in foundScriptBlocks)
                 if (astItem != ast)
-                    GetVariableCount((ScriptBlockAst)astItem, content);
+                    GetVariableCount((ScriptBlockAst)astItem, content, sameScopeOnly);
 
             return content;
         }
